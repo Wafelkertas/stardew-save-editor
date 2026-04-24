@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { type DragDropState, draggable, droppable } from "@thisux/sveltednd";
+	import { isRingSlot } from "$lib/equipmentSlots";
 	import type { ParentIndex } from "$lib/ItemParentIndex";
 	import { Item, ValidSlotForItem } from "$lib/proxies/Item.svelte";
 	import type { ItemProxy } from "$lib/proxies/items";
@@ -48,15 +49,16 @@
 		selectedIndex = index;
 	}
 
-	const slotNames = {
-		leftRing: "Ring",
-		rightRing: "Ring",
-		boots: "Boots",
-		hat: "Hat",
-		shirtItem: "Shirt",
-		pantsItem: "Pants",
-		trinketItem: "Trinket",
-	} satisfies Record<Exclude<ParentIndex, number>, string>;
+	const getSlotName = (index: ParentIndex): string => {
+		if (typeof index === "number") return "Inventory";
+		if (isRingSlot(index)) return "Ring";
+		if (index === "boots") return "Boots";
+		if (index === "hat") return "Hat";
+		if (index === "shirtItem") return "Shirt";
+		if (index === "pantsItem") return "Pants";
+		if (index === "trinketItem") return "Trinket";
+		return index;
+	};
 
 	// Check if selected item matches the slot type
 	const testSlotValid = (item: ItemProxy | undefined, index: ParentIndex) => {
@@ -69,7 +71,7 @@
 		// Generate warning message
 		toastManager.add(
 			new Toast(
-				`${item.info?.name} cannot be equipped in the ${slotNames[index]} slot!`,
+				`${item.info?.name} cannot be equipped in the ${getSlotName(index)} slot!`,
 				"failure",
 			),
 		);
