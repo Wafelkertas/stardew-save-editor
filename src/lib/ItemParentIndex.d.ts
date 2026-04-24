@@ -5,8 +5,6 @@ export type CoreEquipmentSlot = keyof Pick<
 	| "shirtItem"
 	| "pantsItem"
 	| "hat"
-	| "leftRing"
-	| "rightRing"
 	| "boots"
 	| "trinketItem"
 >;
