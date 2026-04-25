@@ -269,7 +269,8 @@ export const ItemNameHelper = (item: Item) => {
 function normalizeItemKey(itemId: Item["itemId"]): string | undefined {
 	if (itemId == null) return undefined;
 	if (typeof itemId === "number") return itemId.toString();
-	return itemId;
+	const stripped = itemId.replace(/^\([^)]*\)/, "");
+	return stripped || undefined;
 }
 
 function getExpectedMetadataTypes(item: Item): ItemInformation["_type"][] {
