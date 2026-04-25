@@ -19,10 +19,22 @@ const EQUIPMENT_SLOT_TYPES: Record<string, string> = {
 	shirtItem: "Clothing",
 	pantsItem: "Clothing",
 	boots: "Boots",
-	leftRing: "Ring",
-	rightRing: "Ring",
 	trinketItem: "Trinket",
 };
+
+const isRingSlotKey = (slot: string): boolean =>
+	slot.endsWith("Ring") || /^ring\d+$/i.test(slot);
+
+function isEquipmentContainer(record: Record<string, unknown>): boolean {
+	return (
+		"items" in record ||
+		"hat" in record ||
+		"shirtItem" in record ||
+		"pantsItem" in record ||
+		"boots" in record ||
+		"trinketItem" in record
+	);
+}
 
 function injectEquipmentXsiTypes(node: unknown): void {
 	if (typeof node !== "object" || node === null) return;
@@ -37,6 +49,21 @@ function injectEquipmentXsiTypes(node: unknown): void {
 			const itemRecord = item as Record<string, unknown>;
 			if (!itemRecord["@_xsi:type"]) {
 				itemRecord["@_xsi:type"] = xsiType;
+			}
+		}
+	}
+	if (isEquipmentContainer(record)) {
+		for (const [slot, item] of Object.entries(record)) {
+			if (!isRingSlotKey(slot)) continue;
+			if (
+				item &&
+				typeof item === "object" &&
+				!("@_xsi:nil" in (item as Record<string, unknown>))
+			) {
+				const itemRecord = item as Record<string, unknown>;
+				if (!itemRecord["@_xsi:type"]) {
+					itemRecord["@_xsi:type"] = "Ring";
+				}
 			}
 		}
 	}
@@ -60,6 +87,15 @@ function stripEquipmentXsiTypes(node: unknown): void {
 		if (item && typeof item === "object") {
 			const itemRecord = item as Record<string, unknown>;
 			delete itemRecord["@_xsi:type"];
+		}
+	}
+	if (isEquipmentContainer(record)) {
+		for (const [slot, item] of Object.entries(record)) {
+			if (!isRingSlotKey(slot)) continue;
+			if (item && typeof item === "object") {
+				const itemRecord = item as Record<string, unknown>;
+				delete itemRecord["@_xsi:type"];
+			}
 		}
 	}
 	// Recurse into child objects (e.g. farmhands)

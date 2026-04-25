@@ -206,6 +206,9 @@ export const RingsUniqueID = new Map<string, number>([
 	["Combined Ring", 1601],
 	["Glowstone Ring", 1609],
 ]);
+const RingUniqueIDToName = new Map<number, string>(
+	Array.from(RingsUniqueID, ([name, id]) => [id, name]),
+);
 
 export const ItemData = new Map<string, ItemInformation>(jsondata);
 
@@ -266,7 +269,8 @@ export const ItemNameHelper = (item: Item) => {
 function normalizeItemKey(itemId: Item["itemId"]): string | undefined {
 	if (itemId == null) return undefined;
 	if (typeof itemId === "number") return itemId.toString();
-	return itemId;
+	const stripped = itemId.replace(/^\([^)]*\)/, "");
+	return stripped || undefined;
 }
 
 function getExpectedMetadataTypes(item: Item): ItemInformation["_type"][] {
@@ -343,6 +347,16 @@ function getPreservedMetadata(item: Item) {
 	return undefined;
 }
 
+function getRingMetadataByUniqueID(item: Item) {
+	if (item["@_xsi:type"] !== "Ring") return undefined;
+	if (typeof item.uniqueID !== "number") return undefined;
+
+	const ringName = RingUniqueIDToName.get(item.uniqueID);
+	if (!ringName) return undefined;
+
+	return ItemData.get(ringName);
+}
+
 export const Shirts = new Map<string, Shirt>(
 	jsondata
 		.filter(([, item]) => item._type === "Shirt")
@@ -353,6 +367,9 @@ export const ResolveItemData = (item: Item) => {
 	if (item.name === "Shirt") {
 		return Shirts.get((item.itemId ?? "").toString());
 	}
+
+	const ringMetadata = getRingMetadataByUniqueID(item);
+	if (ringMetadata) return ringMetadata;
 
 	const directMetadataMatch = getDirectMetadataMatch(item);
 	if (directMetadataMatch) return directMetadataMatch;

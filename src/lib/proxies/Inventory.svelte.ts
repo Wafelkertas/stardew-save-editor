@@ -1,7 +1,8 @@
 import { SvelteMap } from "svelte/reactivity";
 import type { ParentIndex } from "$lib/ItemParentIndex";
+import { CORE_EQUIPMENT_SLOTS, isRingSlot } from "$lib/equipmentSlots";
 import { createItemProxy, type ItemProxy } from "$lib/proxies/items";
-import type { Player } from "$types/save";
+import type { Item, Player } from "$types/save";
 import { type DataProxy, Dispose, Raw } from ".";
 
 const nil = { "@_xsi:nil": "true" };
@@ -52,30 +53,32 @@ export class Inventory
 
 		// Prime equipment slots once. Thereafter, this Map is authoritative; external
 		// code should mutate via Inventory APIs, not by poking raw.* directly.
-		const equipSlots: Exclude<ParentIndex, number>[] = [
-			"hat",
-			"shirtItem",
-			"pantsItem",
-			"boots",
-			"leftRing",
-			"rightRing",
-			"trinketItem",
-		];
+		const equipSlots = new Set<Exclude<ParentIndex, number>>(CORE_EQUIPMENT_SLOTS);
+		const equipmentSlots = this[Raw] as unknown as Record<string, unknown>;
+		for (const key of Object.keys(this[Raw])) {
+			const slot = key as ParentIndex;
+			if (isRingSlot(slot)) {
+				equipSlots.add(slot);
+			}
+		}
 		for (const slot of equipSlots) {
-			const rawEntry = this[Raw][slot];
+			const rawEntry = equipmentSlots[slot];
+			const rawItem = rawEntry as
+				| { name?: string; "@_xsi:nil"?: "true" }
+				| undefined;
 			if (
 				!rawEntry ||
 				isNilSentinel(rawEntry) ||
-				rawEntry?.name?.startsWith?.("Secret Note")
+				rawItem?.name?.startsWith?.("Secret Note")
 			) {
 				// Treat undefined or nil sentinel as empty equipment
 				super.set(slot, undefined);
 				// Optional cleanup: eagerly remove nil sentinel from raw so it won't persist
 				if (isNilSentinel(rawEntry)) {
-					delete this[Raw][slot];
+					delete equipmentSlots[slot];
 				}
 			} else {
-				super.set(slot, createItemProxy(rawEntry));
+				super.set(slot, createItemProxy(rawEntry as Item));
 			}
 		}
 	}
@@ -93,11 +96,10 @@ export class Inventory
 			itemsArray[index] = value ? value[Raw] : nil;
 		} else {
 			// For equipment, omit empty slots entirely rather than writing xsi:nil
+			const equipmentSlots = this[Raw] as unknown as Record<string, unknown>;
 			if (value == null) {
-				delete this[Raw][index];
+				delete equipmentSlots[index];
 			} else {
-				// Equipment slots are properly typed in Player interface
-				const equipmentSlots = this[Raw] as unknown as Record<string, unknown>;
 				equipmentSlots[index] = value[Raw];
 			}
 		}

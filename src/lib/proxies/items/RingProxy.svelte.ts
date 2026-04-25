@@ -1,8 +1,7 @@
 import type { ParentIndex } from "$lib/ItemParentIndex";
+import { isRingSlot } from "$lib/equipmentSlots";
 import { type RingItem, TypeEnum } from "$types/save";
 import { BaseItemProxy, Raw } from "./ItemProxy.svelte";
-
-const RING_SLOTS: ParentIndex[] = ["leftRing", "rightRing"];
 
 export class RingProxy extends BaseItemProxy<RingItem> {
 	public uniqueID: number | undefined;
@@ -18,7 +17,7 @@ export class RingProxy extends BaseItemProxy<RingItem> {
 	}
 
 	static isSlotCompatible(slot: ParentIndex) {
-		return RING_SLOTS.includes(slot);
+		return isRingSlot(slot);
 	}
 
 	private ensureRing(): asserts this is RingProxy {

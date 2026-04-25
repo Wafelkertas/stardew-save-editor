@@ -1,8 +1,6 @@
 <script lang="ts" module>
 	// Emojis for each equipment slot
 	const slotPlaceholders = new Map<ParentIndex, string>([
-		["leftRing", "💍"],
-		["rightRing", "💍"],
 		["boots", "👢"],
 		["hat", "🧢"],
 		["shirtItem", "👕"],
@@ -12,6 +10,10 @@
 </script>
 
 <script lang="ts">
+	import {
+		compareRingSlots,
+		isRingSlot,
+	} from "$lib/equipmentSlots";
 	import type { ParentIndex } from "$lib/ItemParentIndex";
 	import { Raw } from "$lib/proxies";
 	import type { Farmer } from "$lib/proxies/Farmer.svelte";
@@ -36,6 +38,17 @@
 			?.value.unsignedInt ?? 0,
 	);
 	let trinketsUnlocked = $derived(trinketSlotStat > 0);
+	let ringSlots = $derived.by(() =>
+		Array.from(player.inventory.keys())
+			.filter((slot): slot is ParentIndex => typeof slot === "string")
+			.filter(isRingSlot)
+			.sort(compareRingSlots),
+	);
+
+	function getSlotPlaceholder(index: ParentIndex) {
+		if (isRingSlot(index)) return "💍";
+		return slotPlaceholders.get(index);
+	}
 </script>
 
 {#snippet slot(index: ParentIndex)}
@@ -49,7 +62,7 @@
 		{#if item}
 			<ItemSprite {item} />
 		{:else}
-			{@const placeholder = slotPlaceholders.get(index)}
+			{@const placeholder = getSlotPlaceholder(index)}
 			{#if placeholder}
 				<!-- Empty slot placeholder with emoji -->
 				<div class="placeholder">
@@ -61,13 +74,14 @@
 {/snippet}
 
 <div class="character-details">
-	<div class="character-inner">
-		<div class="character-group">
-			<div class="character-armor">
-				{@render slot("leftRing")}
-				{@render slot("rightRing")}
-				{@render slot("boots")}
-			</div>
+		<div class="character-inner">
+			<div class="character-group">
+				<div class="character-armor">
+					{#each ringSlots as ringSlot}
+						{@render slot(ringSlot)}
+					{/each}
+					{@render slot("boots")}
+				</div>
 			<Preview {player} />
 			<div class="character-armor">
 				{@render slot("hat")}
